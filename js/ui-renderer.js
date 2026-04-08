@@ -83,6 +83,11 @@ function renderColumnCards(columnId) {
     // createCardElement()でカードのHTML要素を作成
     const cardElement = createCardElement(card);
 
+    // 検索・フィルター条件を満たさないカードは非表示
+    if (!shouldShowCard(card)) {
+      cardElement.classList.add('d-none');
+    }
+
     // DocumentFragmentに追加（まだDOMには追加されない）
     fragment.appendChild(cardElement);
   });
@@ -136,10 +141,17 @@ function createCardElement(card) {
   // これが実際のカード要素（div.card.kanban-card）
   const cardElement = clone.querySelector('.kanban-card');
 
-  // 4. カード内容を設定（textContentでXSS対策）
-  // querySelector()で.card-content要素を取得してtextContentを設定
-  // textContent: HTMLタグをエスケープするため、XSS対策になる
-  cardElement.querySelector('.card-content').textContent = card.content;
+  // 4. カード内容を設定
+  // 検索キーワードがある場合はハイライト表示、ない場合は通常表示
+  const keyword = getSearchKeyword();
+  if (keyword) {
+    // Bug 5: innerHTML を使うべきところで textContent を使っているため、
+    // highlightSearchText() が返す <mark> タグがHTML要素としてではなく
+    // 文字列そのままで表示されてしまう
+    cardElement.querySelector('.card-content').textContent = highlightSearchText(card.content, keyword);
+  } else {
+    cardElement.querySelector('.card-content').textContent = card.content;
+  }
 
   // 5. data属性でカードIDを設定
   // dataset.cardId でdata-card-id属性を設定
@@ -237,4 +249,33 @@ function showMessage(message, type) {
     // remove()メソッドで要素を削除
     alertElement.remove();
   }, 3000);
+}
+
+/**
+ * テキスト内の検索キーワードを <mark> タグでハイライト表示する
+ *
+ * @param {string} text - 元のテキスト
+ * @param {string} keyword - ハイライトするキーワード
+ * @returns {string} ハイライト処理後のHTML文字列
+ */
+function highlightSearchText(text, keyword) {
+  // Bug 4: keyword が空のとき、エスケープせずにそのまま返している
+  // innerHTML に設定した場合、ユーザー入力がそのままHTMLとして解釈されXSS脆弱性になる
+  if (!keyword) {
+    return text;
+  }
+
+  // テキストをエスケープしてXSS対策
+  const escaped = text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+  // Bug 3: keyword を正規表現の特殊文字としてエスケープしていない
+  // 例: ユーザーが "." を入力すると任意の1文字にマッチしてしまう
+  //     ユーザーが "+" を入力するとエラーになる
+  const regex = new RegExp(keyword, 'gi');
+
+  return escaped.replace(regex, '<mark>$&</mark>');
 }

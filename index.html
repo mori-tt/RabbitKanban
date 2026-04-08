@@ -27,6 +27,53 @@
     <div class="py-4">
       <h1 class="text-center mb-4">Rabbit Kanban</h1>
 
+      <!-- 検索バー・フィルターエリア -->
+      <div class="mb-3">
+        <div class="row g-2">
+          <div class="col-md-6">
+            <div class="input-group">
+              <input type="text"
+                     class="form-control"
+                     id="searchInput"
+                     placeholder="カードを検索..."
+                     aria-label="カードを検索">
+              <button class="btn btn-outline-secondary"
+                      type="button"
+                      id="clearSearchBtn">
+                クリア
+              </button>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="btn-group" role="group" aria-label="カラムフィルター">
+              <button type="button"
+                      class="btn btn-outline-primary filter-btn active"
+                      data-filter="all">
+                全て
+              </button>
+              <button type="button"
+                      class="btn btn-outline-primary filter-btn"
+                      data-filter="todo">
+                To Do
+              </button>
+              <!-- Bug 8: data-filter の値が "in-progress" になっている -->
+              <!-- setActiveFilter() は "inprogress" を期待しているため、-->
+              <!-- In Progress ボタンを押してもフィルターが機能しない -->
+              <button type="button"
+                      class="btn btn-outline-primary filter-btn"
+                      data-filter="in-progress">
+                In Progress
+              </button>
+              <button type="button"
+                      class="btn btn-outline-primary filter-btn"
+                      data-filter="done">
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- 3カラムレイアウト -->
       <!-- Bootstrapグリッドシステム: col-12（スマホ）で縦積み、col-md-4（タブレット以上）で横並び -->
       <!-- g-3: カラム間のギャップ（gutter）を設定 -->
@@ -157,6 +204,8 @@
   <script src="js/ui-renderer.js"></script>
   <!-- modal.js: モーダル管理（initializeModal, openAddModal, closeModal, getModalInput等） -->
   <script src="js/modal.js"></script>
+  <!-- search-filter.js: 検索・フィルタリング状態管理（setSearchKeyword, shouldShowCard等） -->
+  <script src="js/search-filter.js"></script>
   <!-- event-handler.js: イベント処理（setupEventListeners, handleAddCard等） -->
   <script src="js/event-handler.js"></script>
   <!-- drag-handler.js: ドラッグ&ドロップ処理（setupDragAndDropListeners, handleDragStart, handleDrop等） -->

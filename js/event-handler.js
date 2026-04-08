@@ -515,6 +515,95 @@ function setupCardActionListeners() {
 }
 
 /**
+ * 検索バーの入力イベントリスナーを設定する
+ * デバウンス処理を使用して300ms後に検索を実行する
+ */
+function setupSearchListener() {
+  const searchInput = document.querySelector('#searchInput');
+  if (!searchInput) {
+    console.error('検索入力欄が見つかりません');
+    return;
+  }
+
+  searchInput.addEventListener('input', () => {
+    // Bug 6: timerId をコールバック内で let 宣言しているため、
+    // inputイベントが発生するたびに undefined で初期化される
+    // clearTimeout(undefined) は何もしないため、デバウンスが機能しない
+    // （正しくは addEventListener の外側で宣言する）
+    let timerId;
+    clearTimeout(timerId);
+    timerId = setTimeout(() => {
+      handleSearch(searchInput.value);
+    }, 300);
+  });
+}
+
+/**
+ * フィルターボタンのクリックイベントリスナーを設定する
+ */
+function setupFilterListeners() {
+  const filterButtons = document.querySelectorAll('.filter-btn');
+  if (filterButtons.length === 0) {
+    console.error('フィルターボタンが見つかりません');
+    return;
+  }
+
+  filterButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      const filterId = button.dataset.filter;
+      handleFilter(filterId);
+    });
+  });
+}
+
+/**
+ * 検索クリアボタンのクリックイベントリスナーを設定する
+ */
+function setupClearSearchListener() {
+  const clearButton = document.querySelector('#clearSearchBtn');
+  if (!clearButton) {
+    console.error('クリアボタンが見つかりません');
+    return;
+  }
+
+  clearButton.addEventListener('click', () => {
+    setSearchKeyword('');
+    const searchInput = document.querySelector('#searchInput');
+    if (searchInput) {
+      searchInput.value = '';
+    }
+    renderAllCards();
+  });
+}
+
+/**
+ * 検索処理を実行する
+ * @param {string} keyword - 検索キーワード
+ */
+function handleSearch(keyword) {
+  setSearchKeyword(keyword);
+  renderAllCards();
+}
+
+/**
+ * フィルター処理を実行する
+ * @param {string} filterId - フィルターID（'all' | 'todo' | 'inprogress' | 'done'）
+ */
+function handleFilter(filterId) {
+  setActiveFilter(filterId);
+
+  // すべてのフィルターボタンから .active を削除
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.classList.remove('active');
+  });
+
+  // Bug 7: クリックされたボタンへの .active の追加を忘れている
+  // どのボタンもアクティブ状態にならず、視覚的フィードバックが失われる
+
+  renderAllCards();
+}
+
+/**
  * すべてのイベントリスナーを設定する
  * アプリケーション起動時に1度だけ呼ばれる
  *
@@ -548,4 +637,9 @@ function setupEventListeners() {
 
   // ドラッグ&ドロップのイベントリスナー設定（Task 7で実装、drag-handler.js）
   setupDragAndDropListeners();
+
+  // 検索・フィルタリングのイベントリスナー設定
+  setupSearchListener();
+  setupFilterListeners();
+  setupClearSearchListener();
 }
